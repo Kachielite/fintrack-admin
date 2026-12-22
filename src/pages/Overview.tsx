@@ -1,4 +1,4 @@
-import { RefreshCw, AlertTriangle, CheckCircle } from 'lucide-react';
+import { RefreshCw, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { SectionHeader } from '@/components/layout/SectionHeader';
 import { MetricCard } from '@/components/ui/MetricCard';
@@ -155,6 +155,22 @@ export function OverviewPage() {
                 <span className="mono" style={{ fontSize: 18, color: 'var(--warning)' }}>
                   {ov.ingestion.connections_stale}
                 </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span style={{ width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--warning)' }}>
+                  <AlertTriangle size={14} />
+                </span>
+                <span style={{ flex: 1, fontSize: 13, color: 'var(--text-secondary)' }}>Need reconnect</span>
+                <span className="mono" style={{ fontSize: 18, color: ov.ingestion.connections_need_reconnect > 0 ? 'var(--warning)' : undefined }}>
+                  {ov.ingestion.connections_need_reconnect}
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span style={{ width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)' }}>
+                  <Clock size={14} />
+                </span>
+                <span style={{ flex: 1, fontSize: 13, color: 'var(--text-secondary)' }}>Last email read</span>
+                <span className="mono" style={{ fontSize: 18 }}>{fmt.ago(ov.ingestion.last_email_at)}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span style={{ width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--healthy)' }}>
