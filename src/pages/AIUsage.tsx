@@ -53,7 +53,7 @@ export function AIUsagePage() {
     <div>
       <PageHeader
         title="AI Usage & Cost"
-        subtitle="Token consumption and operating cost — should fall as regex coverage grows"
+        subtitle="Token consumption and operating cost. AI no longer reads email, so this is statements, CSVs and category fallback"
         actions={
           <>
             <select className="input" value={range} onChange={(e) => setRange(e.target.value)}>
@@ -99,7 +99,7 @@ export function AIUsagePage() {
           <MetricCard
             label="Cost per transaction"
             value={fmt.cpt(ai.cost_per_transaction_30d)}
-            info="Total AI cost ÷ total transactions parsed (regex + AI). The number that should fall."
+            info="Total AI cost ÷ transactions created in the period."
             trend="−24%"
             trendDir="down"
             trendGood
@@ -165,7 +165,7 @@ export function AIUsagePage() {
             <div style={{ padding: '20px 20px 12px' }}>
               <SectionHeader
                 title="By operation"
-                subtitle="Most expensive operations are candidates for regex replacement"
+                subtitle="Where the AI spend goes"
               />
             </div>
             <div className="table-wrap">

@@ -3,7 +3,6 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { SectionHeader } from '@/components/layout/SectionHeader';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { Badge } from '@/components/ui/Badge';
-import { Progress } from '@/components/ui/Progress';
 import { Spinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useOverview } from '@/hooks/use-overview';
@@ -54,27 +53,16 @@ export function OverviewPage() {
             value={fmt.numK(ov.transactions.total_count)}
             sub={
               <>
-                <span className="mono">{fmt.numK(ov.transactions.handled_by_regex)}</span> regex
-                <span style={{ color: 'var(--text-tertiary)' }}> · </span>
-                <span className="mono">{fmt.numK(ov.transactions.handled_by_ai)}</span> AI
+                30d: <span className="mono">{fmt.numK(ov.transactions.total_count_30d)}</span>
               </>
             }
           />
         </div>
         <div className="col-3">
           <MetricCard
-            label="Regex rate"
-            value={fmt.pct(ov.transactions.regex_rate_pct)}
-            sub={
-              <>
-                30d: <span className="mono" style={{ color: 'var(--text-primary)' }}>
-                  {fmt.pct(ov.transactions.regex_rate_30d_pct)}
-                </span>
-              </>
-            }
-            trend="+3.8pp"
-            trendDir="up"
-            trendGood
+            label="Auto-save rate (30d)"
+            value={ov.parser_30d.auto_save_rate_pct == null ? 'n/a' : fmt.pct(ov.parser_30d.auto_save_rate_pct)}
+            sub={<>email transactions saved without a check</>}
           />
         </div>
         <div className="col-3">
@@ -107,59 +95,46 @@ export function OverviewPage() {
 
       <div className="section-gap" />
 
-      {/* Regex snapshot */}
-      <SectionHeader title="Regex engine" subtitle="Production parsing coverage" />
+      {/* Parser snapshot */}
+      <SectionHeader title="Email parser" subtitle="Last 30 days" />
       <div className="grid">
-        <div className="col-4">
-          <div className="card metric-card">
-            <div className="metric-label">Templates in production</div>
-            <div className="metric-value">
-              <span style={{ color: 'var(--text-primary)' }}>{ov.regex_engine.production}</span>
-              <span style={{ color: 'var(--text-tertiary)', fontSize: '0.7em' }}>
-                {' '}/ {ov.regex_engine.total_templates}
-              </span>
-            </div>
-            <div className="metric-sub">
-              <span style={{ flex: 1 }}>
-                <Progress
-                  value={(ov.regex_engine.production / Math.max(1, ov.regex_engine.total_templates)) * 100}
-                  kind="healthy"
-                  showLabel={false}
-                />
-              </span>
-              <span className="mono dim">
-                {((ov.regex_engine.production / Math.max(1, ov.regex_engine.total_templates)) * 100).toFixed(0)}%
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="col-4">
+        <div className="col-3">
           <MetricCard
-            label="Average confidence"
-            value={fmt.pct(ov.regex_engine.avg_confidence_score)}
-            sub={<>across {ov.regex_engine.production} active templates</>}
-            trend="+1.2pp"
-            trendDir="up"
-            trendGood
+            label="Auto-saved"
+            value={fmt.numK(ov.parser_30d.auto_saved)}
+            sub={<>transactions the parser was sure about</>}
           />
         </div>
-        <div className="col-4">
+        <div className="col-3">
+          <MetricCard
+            label="Needs review"
+            value={fmt.numK(ov.parser_30d.needs_review)}
+            sub={<>saved, flagged for the user to check</>}
+          />
+        </div>
+        <div className="col-3">
           <div className="card metric-card">
-            <div className="metric-label">Bank coverage</div>
+            <div className="metric-label">Couldn't read</div>
             <div className="metric-value">
-              <span style={{ color: 'var(--healthy)' }}>{ov.regex_engine.banks_with_coverage}</span>
-              <span style={{ color: 'var(--text-tertiary)', fontSize: '0.7em' }}>
-                {' '}/ {ov.regex_engine.banks_with_coverage + ov.regex_engine.banks_without_coverage}
+              <span style={{ color: ov.parser_30d.emails_unparsed > 0 ? 'var(--warning)' : 'var(--text-primary)' }}>
+                {fmt.numK(ov.parser_30d.emails_unparsed)}
               </span>
             </div>
             <div className="metric-sub">
-              {ov.regex_engine.banks_without_coverage > 0 && (
-                <Badge kind="no_coverage">
-                  {ov.regex_engine.banks_without_coverage} banks no coverage
-                </Badge>
+              {ov.parser_30d.emails_unparsed > 0 ? (
+                <Badge kind="candidate">bank emails with no amount found</Badge>
+              ) : (
+                <span className="dim">every bank email was read</span>
               )}
             </div>
           </div>
+        </div>
+        <div className="col-3">
+          <MetricCard
+            label="Unknown senders"
+            value={fmt.numK(ov.parser_30d.emails_unknown_sender)}
+            sub={<>skipped: sender isn't one of the user's banks</>}
+          />
         </div>
       </div>
 
@@ -201,30 +176,25 @@ export function OverviewPage() {
         </div>
         <div className="col-4">
           <div className="card">
-            <SectionHeader title="Audit queue" />
+            <SectionHeader title="Needs attention" />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 8 }}>
-              <span className="dim">Unreviewed templates</span>
-              <Badge kind={ov.regex_engine.candidate > 0 ? 'candidate' : 'healthy'}>
-                {ov.regex_engine.candidate} pending
+              <span className="dim">Transactions waiting for a user check (30d)</span>
+              <Badge kind={ov.parser_30d.needs_review > 0 ? 'candidate' : 'healthy'}>
+                {ov.parser_30d.needs_review} to review
               </Badge>
             </div>
-            {ov.regex_engine.candidate === 0 ? (
-              <div style={{ fontSize: 13, color: 'var(--text-tertiary)', textAlign: 'center', padding: '20px 0' }}>
-                No templates waiting
-              </div>
-            ) : (
-              <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                <span className="mono" style={{ color: 'var(--warning)', fontSize: 18, fontWeight: 700 }}>
-                  {ov.regex_engine.candidate}
-                </span>{' '}
-                candidate templates awaiting audit
-                {ov.regex_engine.failed_audit > 0 && (
-                  <div style={{ marginTop: 8, color: 'var(--critical)' }}>
-                    <span className="mono" style={{ fontWeight: 700 }}>{ov.regex_engine.failed_audit}</span> failed audit
-                  </div>
-                )}
-              </div>
-            )}
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+              <span className="mono" style={{ color: 'var(--text-primary)', fontSize: 18, fontWeight: 700 }}>
+                {fmt.numK(ov.transactions.unverified_count)}
+              </span>{' '}
+              unverified transactions overall
+              {ov.parser_30d.emails_unparsed > 0 && (
+                <div style={{ marginTop: 8, color: 'var(--warning)' }}>
+                  <span className="mono" style={{ fontWeight: 700 }}>{ov.parser_30d.emails_unparsed}</span> bank emails
+                  the parser couldn't read
+                </div>
+              )}
+            </div>
           </div>
         </div>
         <div className="col-4">
