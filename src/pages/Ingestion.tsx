@@ -110,9 +110,6 @@ export function IngestionPage() {
           <MetricCard
             label="30d success rate"
             value={fmt.pct(successRate)}
-            trend="+0.4pp"
-            trendDir="up"
-            trendGood
           />
         </div>
       </div>

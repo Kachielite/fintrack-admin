@@ -86,9 +86,6 @@ export function AIUsagePage() {
           <MetricCard
             label="Estimated cost (30d)"
             value={fmt.usd(ai.totals.estimated_cost_usd)}
-            trend="−18.2%"
-            trendDir="down"
-            trendGood
           >
             {costTrend.length > 1 && (
               <SparkLine values={costTrend.map((d) => d.cost)} color="var(--c1)" />
@@ -100,9 +97,6 @@ export function AIUsagePage() {
             label="Cost per transaction"
             value={fmt.cpt(ai.cost_per_transaction_30d)}
             info="Total AI cost ÷ transactions created in the period."
-            trend="−24%"
-            trendDir="down"
-            trendGood
           >
             {costTrend.length > 1 && (
               <SparkLine values={costTrend.map((d) => d.cpt)} color="var(--c2)" />
