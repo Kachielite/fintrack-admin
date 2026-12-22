@@ -69,9 +69,6 @@ export function OverviewPage() {
           <MetricCard
             label="Active users (30d)"
             value={fmt.numK(ov.users.active_30d)}
-            trend="+12.4%"
-            trendDir="up"
-            trendGood
           />
         </div>
         <div className="col-3">
@@ -86,9 +83,6 @@ export function OverviewPage() {
                 </span>
               </>
             }
-            trend="−18.2%"
-            trendDir="down"
-            trendGood
           />
         </div>
       </div>

@@ -57,7 +57,7 @@ export function UsersPage() {
 
       <div className="grid">
         <div className="col-3">
-          <MetricCard label="Total users" value={fmt.numK(u.total_users)} trend="+8.5%" trendDir="up" trendGood />
+          <MetricCard label="Total users" value={fmt.numK(u.total_users)} />
         </div>
         <div className="col-3">
           <MetricCard

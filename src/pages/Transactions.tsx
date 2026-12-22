@@ -67,9 +67,6 @@ export function TransactionsPage() {
           <MetricCard
             label="Total transactions"
             value={fmt.numK(data.totals.count)}
-            trend="+8.4%"
-            trendDir="up"
-            trendGood
           />
         </div>
         <div className="col-3">
