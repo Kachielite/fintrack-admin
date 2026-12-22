@@ -3,7 +3,6 @@ import { useAuthStore } from '@/state/auth.state';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { LoginPage } from '@/pages/Login';
 import { OverviewPage } from '@/pages/Overview';
-import { RegexEnginePage } from '@/pages/RegexEngine';
 import { IngestionPage } from '@/pages/Ingestion';
 import { TransactionsPage } from '@/pages/Transactions';
 import { UsersPage } from '@/pages/Users';
@@ -17,7 +16,6 @@ function Shell() {
         <div className="content-inner">
           <Routes>
             <Route path="/" element={<OverviewPage />} />
-            <Route path="/regex" element={<RegexEnginePage />} />
             <Route path="/ingestion" element={<IngestionPage />} />
             <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/users" element={<UsersPage />} />

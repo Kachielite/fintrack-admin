@@ -2,7 +2,6 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/state/auth.state';
 import {
   LayoutDashboard,
-  Code2,
   Mail,
   Receipt,
   Users,
@@ -12,7 +11,6 @@ import {
 
 const NAV = [
   { to: '/',             label: 'Overview',     Icon: LayoutDashboard },
-  { to: '/regex',        label: 'Regex Engine',  Icon: Code2 },
   { to: '/ingestion',    label: 'Ingestion',     Icon: Mail },
   { to: '/transactions', label: 'Transactions',  Icon: Receipt },
   { to: '/users',        label: 'Users',         Icon: Users },

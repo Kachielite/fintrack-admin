@@ -46,12 +46,14 @@ export function IngestionPage() {
   const conn = health.connections;
   const pipe = health.pipeline_30d;
   const outcomes = health.outcomes_30d;
-  const total = outcomes.parsed + outcomes.non_transaction + outcomes.failed;
+  const total = outcomes.parsed + outcomes.non_transaction + outcomes.failed + outcomes.unparsed + outcomes.unknown_sender;
   const successRate = total > 0 ? ((outcomes.parsed / total) * 100) : 0;
 
   const donutData = [
     { name: 'Parsed', value: outcomes.parsed, color: 'var(--c1)' },
     { name: 'Non-transaction', value: outcomes.non_transaction, color: 'var(--neutral)' },
+    { name: "Couldn't read", value: outcomes.unparsed, color: 'var(--c3)' },
+    { name: 'Unknown sender', value: outcomes.unknown_sender, color: 'var(--c4)' },
     { name: 'Failed', value: outcomes.failed, color: 'var(--c5)' },
   ];
 
@@ -59,8 +61,8 @@ export function IngestionPage() {
     date: d.date,
     parsed: d.parsed,
     failed: d.failed,
-    regex: d.regex_handled,
-    ai: d.ai_handled,
+    unparsed: d.unparsed,
+    unknown_sender: d.unknown_sender,
   }));
 
   return (
@@ -220,7 +222,10 @@ export function IngestionPage() {
                     <span className="legend-swatch" style={{ background: 'var(--c1)' }} /> Parsed
                   </div>
                   <div className="legend-item">
-                    <span className="legend-swatch" style={{ background: 'var(--c2)' }} /> Regex
+                    <span className="legend-swatch" style={{ background: 'var(--c3)' }} /> Couldn't read
+                  </div>
+                  <div className="legend-item">
+                    <span className="legend-swatch" style={{ background: 'var(--c4)' }} /> Unknown sender
                   </div>
                   <div className="legend-item">
                     <span className="legend-swatch" style={{ background: 'var(--c5)' }} /> Failed
@@ -237,7 +242,8 @@ export function IngestionPage() {
                 nameKey="date"
                 series={[
                   { key: 'parsed', label: 'Parsed', color: 'var(--c1)', stackId: 'stack' },
-                  { key: 'regex', label: 'Regex', color: 'var(--c2)', stackId: 'stack' },
+                  { key: 'unparsed', label: "Couldn't read", color: 'var(--c3)', stackId: 'stack' },
+                  { key: 'unknown_sender', label: 'Unknown sender', color: 'var(--c4)', stackId: 'stack' },
                   { key: 'failed', label: 'Failed', color: 'var(--c5)', stackId: 'stack' },
                 ]}
               />
