@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RefreshCw, Mail } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { SectionHeader } from '@/components/layout/SectionHeader';
 import { MetricCard } from '@/components/ui/MetricCard';
@@ -13,14 +13,17 @@ import { useIngestionTimeline } from '@/hooks/use-ingestion-timeline';
 import { fmt } from '@/utils/fmt';
 import { resolveDateRange } from '@/utils/date-range';
 
-function formatLastSynced(lastSyncedAt: string | null): string {
-  if (!lastSyncedAt) return 'never';
-  const diff = Date.now() - new Date(lastSyncedAt).getTime();
-  const hours = Math.floor(diff / 3_600_000);
-  if (hours < 1) return '<1h ago';
-  if (hours < 48) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
-}
+// Plain-language labels for the parser's review reason codes.
+const REVIEW_REASON_LABELS: Record<string, string> = {
+  currency_guessed: 'Currency guessed',
+  currency_missing: 'No currency',
+  merchant_missing: 'No merchant',
+  type_unknown: 'Debit or credit unclear',
+  date_ambiguous: 'Date ambiguous',
+  date_from_received: 'Date taken from when the email arrived',
+  balance_equals_amount: 'Amount matches balance',
+  own_transfer_unconfirmed: 'Possible transfer between own accounts',
+};
 
 export function IngestionPage() {
   const [range, setRange] = useState('30d');
@@ -89,21 +92,25 @@ export function IngestionPage() {
           <MetricCard
             label="Active connections"
             value={fmt.num(conn.active)}
-            sub={<><span className="pulse-dot" /> syncing</>}
+            sub={<span className="dim">of {fmt.num(conn.total)} total</span>}
           />
         </div>
         <div className="col-3">
           <MetricCard
-            label="Stale (>48h)"
-            value={conn.stale}
-            sub={<span style={{ color: 'var(--warning)' }}>needs reconnect</span>}
+            label="Need reconnect"
+            value={fmt.num(conn.revoked + conn.expired)}
+            sub={
+              conn.revoked + conn.expired > 0
+                ? <span style={{ color: 'var(--warning)' }}>user must reconnect Gmail</span>
+                : <span className="dim">none</span>
+            }
           />
         </div>
         <div className="col-3">
           <MetricCard
-            label="Total connections"
-            value={conn.total}
-            sub={<span className="dim">{conn.total - conn.active - conn.stale} other</span>}
+            label="Stale (>24h)"
+            value={fmt.num(conn.stale)}
+            sub={<span className="dim">active but not synced</span>}
           />
         </div>
         <div className="col-3">
@@ -116,18 +123,51 @@ export function IngestionPage() {
 
       <div className="section-gap" />
 
+      <SectionHeader title="Sync" subtitle="Is new mail reaching the parser?" />
+      <div className="grid">
+        <div className="col-4">
+          <MetricCard
+            label="Last email read"
+            value={fmt.ago(conn.last_email_at)}
+            info="When the parser last processed any bank email, across all users"
+            sub={conn.last_email_at ? <span className="dim">{new Date(conn.last_email_at).toLocaleString('en-GB')}</span> : undefined}
+          />
+        </div>
+        <div className="col-4">
+          <MetricCard
+            label="Instant sync (push)"
+            value={`${fmt.num(conn.push_watching)} / ${fmt.num(conn.active)}`}
+            info="Active connections with a current Gmail push watch. The rest only sync on the periodic poll."
+            sub={
+              conn.active > conn.push_watching
+                ? <span style={{ color: 'var(--warning)' }}>{conn.active - conn.push_watching} polling only</span>
+                : <span className="dim">all active connections</span>
+            }
+          />
+        </div>
+        <div className="col-4">
+          <MetricCard
+            label="No banks picked"
+            value={fmt.num(conn.no_tracked_senders)}
+            info="Active connections whose user has no enabled bank sender, so nothing is fetched for them"
+            sub={
+              conn.no_tracked_senders > 0
+                ? <span style={{ color: 'var(--warning)' }}>connected but reading nothing</span>
+                : <span className="dim">none</span>
+            }
+          />
+        </div>
+      </div>
+
+      <div className="section-gap" />
+
       {/* Stale connections table */}
       {conn.stale_list.length > 0 && (
         <div className="card no-pad">
           <div style={{ padding: '20px 20px 12px' }}>
             <SectionHeader
               title="Stale connections"
-              subtitle="Sync paused — flag rows >48h"
-              action={
-                <button className="btn sm">
-                  <Mail size={12} /> Send reconnect email
-                </button>
-              }
+              subtitle="Active, but not synced in the last 24 hours"
             />
           </div>
           <div className="table-wrap">
@@ -137,7 +177,6 @@ export function IngestionPage() {
                   <th>Gmail address</th>
                   <th>Last synced</th>
                   <th>Status</th>
-                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -148,13 +187,10 @@ export function IngestionPage() {
                       className="num"
                       style={{ color: 'var(--warning)', textAlign: 'left' }}
                     >
-                      {formatLastSynced(c.last_synced_at)}
+                      {fmt.ago(c.last_synced_at)}
                     </td>
                     <td>
                       <Badge kind={c.status === 'revoked' ? 'critical' : 'degrading'}>{c.status}</Badge>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button className="btn sm ghost row-action">View</button>
                     </td>
                   </tr>
                 ))}
@@ -247,6 +283,29 @@ export function IngestionPage() {
             )}
           </div>
         </div>
+      </div>
+
+      <div className="section-gap" />
+
+      <div className="card">
+        <SectionHeader title="Why transactions needed review" subtitle="Last 30 days. One transaction can have several reasons." />
+        {health.review_reasons_30d.length === 0 ? (
+          <div style={{ fontSize: 13, color: 'var(--text-tertiary)', textAlign: 'center', padding: '20px 0' }}>
+            Nothing flagged for review
+          </div>
+        ) : (
+          <div className="col" style={{ gap: 10 }}>
+            {health.review_reasons_30d.map((r) => (
+              <div key={r.reason} style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13 }}>
+                <span style={{ flex: 1, color: 'var(--text-secondary)' }}>
+                  {REVIEW_REASON_LABELS[r.reason] ?? r.reason}
+                  <span className="code dim" style={{ marginLeft: 8 }}>{r.reason}</span>
+                </span>
+                <span className="mono" style={{ fontSize: 16 }}>{fmt.num(r.count)}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

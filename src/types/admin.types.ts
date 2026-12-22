@@ -32,6 +32,8 @@ export interface AdminOverviewResponse {
   ingestion: {
     connections_active: number;
     connections_stale: number;
+    connections_need_reconnect: number;
+    last_email_at: string | null;
     emails_processed_30d: number;
     emails_failed_30d: number;
     avg_parse_time_ms: number | null;
@@ -50,6 +52,11 @@ export interface IngestionHealthResponse {
     total: number;
     active: number;
     stale: number;
+    revoked: number;
+    expired: number;
+    push_watching: number;
+    no_tracked_senders: number;
+    last_email_at: string | null;
     stale_list: Array<{
       connection_id: number;
       gmail_address: string;
@@ -71,6 +78,7 @@ export interface IngestionHealthResponse {
     unparsed: number;
     unknown_sender: number;
   };
+  review_reasons_30d: { reason: string; count: number }[];
 }
 
 // Ingestion Timeline
